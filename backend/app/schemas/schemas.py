@@ -277,3 +277,15 @@ class RevenueSummary(BaseModel):
     collected_total: float
     outstanding_total: float
     invoice_count: int
+
+
+# --------------------------- CLINIC EMAIL SETTINGS ---------------------------
+
+class ClinicEmailSettingsUpdate(BaseModel):
+    email: EmailStr
+    app_password: str
+
+
+class ClinicEmailSettingsOut(BaseModel):
+    email: str | None
+    is_configured: bool

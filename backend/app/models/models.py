@@ -22,7 +22,6 @@ class UserRole(str, enum.Enum):
     secretary = "secretary"
     super_admin = "super_admin"
 
-
 class AccessStatus(str, enum.Enum):
     pending = "pending"
     approved = "approved"
@@ -49,7 +48,6 @@ class AppointmentStatus(str, enum.Enum):
     cancelled = "cancelled"
     completed = "completed"
     no_show = "no_show"
-
 
 class InvoiceStatus(str, enum.Enum):
     unpaid = "unpaid"
@@ -129,7 +127,8 @@ class Clinic(Base):
     phone: Mapped[str | None] = mapped_column(String(30))
     admin_user_id: Mapped[str | None] = mapped_column(UUID(as_uuid=False), ForeignKey("users.id"), nullable=True)
     admin_user_id: Mapped[str | None] = mapped_column(UUID(as_uuid=False), ForeignKey("users.id"), nullable=True)
-
+    reminder_email: Mapped[str | None] = mapped_column(String(255), nullable=True)
+    reminder_email_password_encrypted: Mapped[str | None] = mapped_column(Text, nullable=True)
 
 class Secretary(Base):
     __tablename__ = "secretaries"
@@ -235,7 +234,9 @@ class Appointment(Base):
     )
 
     reason: Mapped[str | None] = mapped_column(Text)
-
+    
+    reminder_24h_sent: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
+    reminder_1h_sent: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
 
 class Invoice(Base):
     __tablename__ = "invoices"
@@ -280,7 +281,7 @@ class NotificationType(str, enum.Enum):
     invoice_created = "invoice_created"
     invoice_paid = "invoice_paid"
 
-
+Clinic
 class Notification(Base):
     __tablename__ = "notifications"
 

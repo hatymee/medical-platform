@@ -1,3 +1,5 @@
+from app.core.crypto import encrypt_secret
+from app.schemas.schemas import ClinicEmailSettingsUpdate, ClinicEmailSettingsOut
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
 from sqlalchemy.orm import Session
@@ -69,6 +71,38 @@ def update_my_doctor_profile(
     db.commit()
     db.refresh(doctor)
     return doctor
+
+def _get_clinic_for_admin(db: Session, current_user: User) -> Clinic:
+    clinic = db.query(Clinic).filter(Clinic.admin_user_id == current_user.id).first()
+    if not clinic:
+        raise HTTPException(status_code=404, detail="Aucune clinique rattachee a ce compte")
+    return clinic
+
+
+@router.get("/clinics/me/email-settings", response_model=ClinicEmailSettingsOut)
+def get_clinic_email_settings(
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_role("clinic_admin")),
+):
+    clinic = _get_clinic_for_admin(db, current_user)
+    return ClinicEmailSettingsOut(
+        email=clinic.reminder_email,
+        is_configured=bool(clinic.reminder_email and clinic.reminder_email_password_encrypted),
+    )
+
+
+@router.put("/clinics/me/email-settings", response_model=ClinicEmailSettingsOut)
+def update_clinic_email_settings(
+    payload: ClinicEmailSettingsUpdate,
+    db: Session = Depends(get_db),
+    current_user: User = Depends(require_role("clinic_admin")),
+):
+    clinic = _get_clinic_for_admin(db, current_user)
+    clinic.reminder_email = payload.email
+    clinic.reminder_email_password_encrypted = encrypt_secret(payload.app_password)
+    db.commit()
+    db.refresh(clinic)
+    return ClinicEmailSettingsOut(email=clinic.reminder_email, is_configured=True)
 
 
 @router.get("/doctors", response_model=list[DoctorProfile])

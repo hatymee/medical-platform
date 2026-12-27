@@ -1,10 +1,15 @@
-﻿from fastapi import FastAPI
+﻿from app.services.reminder_scheduler import start_scheduler
+from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.core.config import settings
 from app.routers import auth, access, documents, appointments, patients, clinics, clinical, billing, procedures, notifications
 app = FastAPI(title=settings.PROJECT_NAME)
 
+
+@app.on_event("startup")
+def on_startup():
+    start_scheduler()
 # Liste explicite des origines autorisées
 import os
 
