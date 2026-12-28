@@ -138,7 +138,6 @@ def my_clinic(
         raise HTTPException(status_code=404, detail="Clinique introuvable")
     return clinic
 
-
 @router.get("/secretaries")
 def list_secretaries(
     db: Session = Depends(get_db),
