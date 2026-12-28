@@ -21,20 +21,25 @@ def _send_reminder_batch(db, window_start, window_end, flag_field: str, label: s
         )
         .all()
     )
+    print(f"[reminder_scheduler] {label}: fenetre {window_start} - {window_end}, {len(appointments)} rdv trouve(s)", flush=True)
 
     for appt in appointments:
         doctor = db.get(Doctor, appt.doctor_id)
         if not doctor or not doctor.clinic_id:
+            print(f"[reminder_scheduler] appointment {appt.id}: pas de medecin/clinique rattache", flush=True)
             continue
         clinic = db.get(Clinic, doctor.clinic_id)
         if not clinic or not clinic.reminder_email or not clinic.reminder_email_password_encrypted:
+            print(f"[reminder_scheduler] appointment {appt.id}: clinique sans email configure", flush=True)
             continue
 
         patient = db.get(Patient, appt.patient_id)
         if not patient:
+            print(f"[reminder_scheduler] appointment {appt.id}: patient introuvable", flush=True)
             continue
         patient_user = db.get(User, patient.user_id)
         if not patient_user or not patient_user.email:
+            print(f"[reminder_scheduler] appointment {appt.id}: email patient manquant", flush=True)
             continue
 
         try:
@@ -55,8 +60,9 @@ def _send_reminder_batch(db, window_start, window_end, flag_field: str, label: s
             )
             setattr(appt, flag_field, True)
             db.commit()
+            print(f"[reminder_scheduler] appointment {appt.id}: email envoye avec succes a {patient_user.email}", flush=True)
         except Exception as e:
-            print(f"[reminder_scheduler] echec envoi pour appointment {appt.id}: {e}")
+            print(f"[reminder_scheduler] echec envoi pour appointment {appt.id}: {e}", flush=True)
             db.rollback()
 
 
@@ -64,8 +70,8 @@ def run_reminder_check():
     db = SessionLocal()
     try:
         now = datetime.now(timezone.utc)
+        print(f"[reminder_scheduler] tick a {now}", flush=True)
 
-        # Rappel 24h avant : fenetre 23h45 - 24h15
         _send_reminder_batch(
             db,
             window_start=now + timedelta(hours=23, minutes=45),
@@ -74,7 +80,6 @@ def run_reminder_check():
             label="demain",
         )
 
-        # Rappel 1h avant : fenetre 45min - 1h15
         _send_reminder_batch(
             db,
             window_start=now + timedelta(minutes=45),
@@ -82,6 +87,8 @@ def run_reminder_check():
             flag_field="reminder_1h_sent",
             label="dans 1 heure",
         )
+    except Exception as e:
+        print(f"[reminder_scheduler] ERREUR GLOBALE dans run_reminder_check: {e}", flush=True)
     finally:
         db.close()
 
@@ -90,5 +97,5 @@ def start_scheduler():
     scheduler = BackgroundScheduler(timezone="UTC")
     scheduler.add_job(run_reminder_check, "interval", minutes=5, id="appointment_reminders")
     scheduler.start()
+    print("[reminder_scheduler] scheduler demarre", flush=True)
     return scheduler
-    
