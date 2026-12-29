@@ -138,6 +138,22 @@ export default function PatientShell({
   const [notifs, setNotifs] = useState<AppNotification[] | null>(null);
   const [notifOpen, setNotifOpen] = useState(false);
   const bellRef = useRef<HTMLDivElement>(null);
+  const [collapsed, setCollapsed] = useState(true);
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem("ml_nav_collapsed");
+      if (saved !== null) setCollapsed(saved === "1");
+    } catch {}
+  }, []);
+
+  function toggleCollapsed() {
+    setCollapsed((c) => {
+      const next = !c;
+      try { localStorage.setItem("ml_nav_collapsed", next ? "1" : "0"); } catch {}
+      return next;
+    });
+  }
 
   useEffect(() => {
     // Chaque espace n'accepte que son rôle : un autre compte connecté dans ce
@@ -252,10 +268,20 @@ export default function PatientShell({
   return (
     <div className="ml-root">
       <div className="ml-shell">
-        <aside className="ml-rail">
+        <aside className={`ml-rail${collapsed ? " collapsed" : ""}`}>
+          <button
+            type="button"
+            className="ml-rail-toggle"
+            onClick={toggleCollapsed}
+            aria-label={collapsed ? "Déplier le menu" : "Réduire le menu"}
+            title={collapsed ? "Déplier le menu" : "Réduire le menu"}
+          >
+            <ChevronRight size={14} style={{ transform: collapsed ? "none" : "rotate(180deg)", transition: "transform 0.25s ease" }} />
+          </button>
+
           <Link className="ml-brand" href={home}>
             <span className="ml-logo">+</span>
-            <span>
+            <span className="ml-label">
               <span className="ml-brand-name">Med<em>Link</em></span>
               <span className="ml-brand-tag">Votre santé, notre priorité</span>
             </span>
@@ -265,16 +291,17 @@ export default function PatientShell({
             {nav.map((l) => {
               const Icon = NAV_ICONS[l.href] ?? LayoutGrid;
               return (
-                <Link key={l.href} href={l.href} className={l.href === active ? "ml-on" : ""}>
+                <Link key={l.href} href={l.href} className={l.href === active ? "ml-on" : ""} title={collapsed ? l.label : undefined}>
                   <Icon size={20} />
-                  <span>{l.label}</span>
+                  <span className="ml-label">{l.label}</span>
+                  <span className="ml-tip">{l.label}</span>
                 </Link>
               );
             })}
           </nav>
 
           {isPatient ? (
-            <div className="ml-promo">
+            <div className="ml-promo ml-label-block">
               <div className="ml-promo-head"><ShieldCheck size={24} className="ml-promo-shield" /> Votre santé en sécurité</div>
               <p>Vos données sont protégées et uniquement accessibles aux professionnels autorisés.</p>
             </div>
@@ -285,14 +312,14 @@ export default function PatientShell({
           <div className="ml-foot">
             <div className="ml-me">
               <div className="ml-avatar">{initials}</div>
-              <div style={{ minWidth: 0, flexGrow: 1 }}>
+              <div className="ml-label-col" style={{ minWidth: 0, flexGrow: 1 }}>
                 <div className="ml-me-name">{firstName} {lastName}</div>
                 <div className="ml-me-role">{roleLabel}</div>
               </div>
-              <ChevronRight size={16} />
+              <ChevronRight size={16} className="ml-label" />
             </div>
-            <button className="ml-logout" onClick={logout}>
-              <LogOut size={18} /> Déconnexion
+            <button className="ml-logout" onClick={logout} title={collapsed ? "Déconnexion" : undefined}>
+              <LogOut size={18} /> <span className="ml-label">Déconnexion</span>
             </button>
           </div>
         </aside>

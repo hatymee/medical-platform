@@ -22,13 +22,6 @@ const viewFromHash = (): View => {
   const h = window.location.hash.replace("#", "");
   return (["utilisateurs", "medecins", "secretaires", "parametres"].includes(h) ? h : "overview") as View;
 };
-const STATUS: Record<string, { label: string; tone: string }> = {
-  scheduled: { label: "Programmé", tone: "blue" },
-  confirmed: { label: "Confirmé", tone: "green" },
-  completed: { label: "Terminé", tone: "green" },
-  cancelled: { label: "Annulé", tone: "grey" },
-  no_show: { label: "Absence", tone: "red" },
-};
 const pLocal = (iso: string) => {
   const m = /^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2}))?/.exec(String(iso ?? ""));
   return m ? new Date(+m[1], +m[2] - 1, +m[3], +(m[4] ?? 0), +(m[5] ?? 0)) : new Date(iso);
@@ -330,6 +323,60 @@ export default function AdminPage() {
 
         .meta { font-size: 13px; color: #5a7590; margin-top: 2px; }
         .pill.pill-on { background: #e3f5ea; color: #1a7f4b; }
+
+        .hero-grid { display: grid; grid-template-columns: minmax(0, 1fr) 400px; gap: 18px; align-items: stretch; margin-bottom: 18px; }
+        .hero-col { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+        .hero-card {
+          position: relative; overflow: hidden; padding: 26px 28px; border-radius: 14px; color: #fff;
+          background: linear-gradient(135deg, #0d3a6e 0%, #0a2540 100%);
+          animation: ml-rise 0.5s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+        }
+        .hero-card::after {
+          content: ""; position: absolute; inset: 0; pointer-events: none;
+          background: radial-gradient(120% 70% at 100% 0%, rgba(90, 166, 245, 0.25) 0%, rgba(90, 166, 245, 0) 60%);
+        }
+        .hero-card-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; position: relative; }
+        .hero-k { font-size: 13px; font-weight: 600; color: #bcd6f5; text-transform: uppercase; letter-spacing: 0.04em; }
+        .hero-trend { font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 20px; background: rgba(255,255,255,0.12); color: #8be8ac; white-space: nowrap; }
+        .hero-trend.down { color: #ffb199; }
+        .hero-v { font-size: 40px; font-weight: 800; letter-spacing: -0.03em; margin: 10px 0 20px; position: relative; font-variant-numeric: tabular-nums; }
+        .hero-sub { display: flex; gap: 14px; position: relative; flex-wrap: wrap; }
+        .hero-sub-item { display: flex; align-items: center; gap: 10px; background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.12); border-radius: 12px; padding: 10px 14px; flex: 1 1 160px; transition: transform 0.16s ease, background-color 0.16s ease; }
+        .hero-sub-item:hover { transform: translateY(-2px); background: rgba(255,255,255,0.12); }
+        .hero-sub-ic { width: 30px; height: 30px; border-radius: 9px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+        .hero-sub-ic.green { background: rgba(74,222,128,0.18); color: #7cf2a6; }
+        .hero-sub-ic.violet { background: rgba(139,108,240,0.22); color: #c3b2ff; }
+        .hero-sub-item b { display: block; font-size: 16px; font-weight: 800; line-height: 1.3; }
+        .hero-sub-item em { font-style: normal; font-size: 11.5px; color: #bcd6f5; }
+        .quick-card { animation: ml-rise 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.06s backwards; }
+
+        .activity-feed { display: flex; flex-direction: column; min-width: 0; animation: ml-rise 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.1s backwards; }
+        .feed-scroll { max-height: 538px; overflow-y: auto; padding-right: 2px; }
+        .feed-group-label { font-size: 12px; font-weight: 700; letter-spacing: 0.03em; color: #8aa0b8; text-transform: capitalize; padding: 14px 0 6px; }
+        .feed-group:first-child .feed-group-label { padding-top: 0; }
+        .feed-row { display: flex; align-items: center; gap: 12px; padding: 10px 2px; border-top: 1px solid #eef2f6; border-radius: 10px; transition: background-color 0.16s ease; }
+        .feed-group .feed-row:first-of-type { border-top: none; }
+        .feed-row:hover { background: #f7fafd; }
+        .feed-ic { width: 34px; height: 34px; border-radius: 10px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; }
+        .feed-ic.blue { background: #eaf3fd; color: #1877e0; }
+        .feed-ic.green { background: #e3f5ea; color: #1a7f4b; }
+        .feed-ic.amber { background: #fbf0de; color: #a86a12; }
+        .feed-body { flex-grow: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+        .feed-title { font-size: 13.5px; font-weight: 600; color: #0a2540; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .feed-sub { font-size: 12px; color: #5a7590; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .feed-amount { font-size: 13.5px; font-weight: 700; flex-shrink: 0; font-variant-numeric: tabular-nums; }
+        .feed-amount.pos { color: #1a7f4b; }
+        .feed-amount.neutral { color: #a86a12; }
+
+        .analytics-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+
+        @media (max-width: 1300px) {
+          .hero-grid, .analytics-grid { grid-template-columns: 1fr; }
+        }
+        @media (max-width: 640px) {
+          .hero-v { font-size: 32px; }
+          .hero-sub-item { flex: 1 1 100%; }
+        }
       `}</style>
 
       {view === "overview" && (() => {
@@ -339,8 +386,6 @@ export default function AdminPage() {
         const prevStart = new Date(y, mo - 1, 1).getTime();
         const daysInMonth = new Date(y, mo + 1, 0).getDate();
         const ts = (iso: string) => pLocal(iso).getTime();
-        const todayAppts = appointments.filter((a2) => pLocal(a2.scheduled_at).toDateString() === now.toDateString() && a2.status !== "cancelled");
-        const weekAppts = appointments.filter((a2) => { const d = ts(a2.scheduled_at); return d >= Date.now() - 3 * 86400000 && d <= Date.now() + 4 * 86400000; });
         const invMonth = invoices.filter((i) => ts(i.issued_at) >= monthStart);
         const invPrev = invoices.filter((i) => { const d = ts(i.issued_at); return d >= prevStart && d < monthStart; });
         const sumMonth = invMonth.reduce((s2, i) => s2 + Number(i.amount_due ?? 0), 0);
@@ -348,6 +393,8 @@ export default function AdminPage() {
         const invTrend = sumPrev > 0 ? Math.round(((sumMonth - sumPrev) / sumPrev) * 100) : null;
         const seenMonth = new Set(appointments.filter((a2) => ts(a2.scheduled_at) >= monthStart && a2.status !== "cancelled").map((a2) => a2.patient_id)).size;
         const activeDoctors = doctors.filter((d) => d.is_active).length;
+        const collectedMonth = invMonth.filter((i) => i.status === "paid").reduce((s2, i) => s2 + Number(i.amount_due ?? 0), 0);
+        const monthApptsCount = appointments.filter((a2) => ts(a2.scheduled_at) >= monthStart && a2.status !== "cancelled").length;
 
         const series = (list: any[], key: string, distinct?: string) => Array.from({ length: daysInMonth }, (_, i) => {
           const items = list.filter((x) => { const d = pLocal(x[key]); return d.getFullYear() === y && d.getMonth() === mo && d.getDate() === i + 1; });
@@ -382,26 +429,105 @@ export default function AdminPage() {
 
         const pName = (id: string) => { const p = patients.find((x) => x.id === id); return p ? `${p.first_name} ${p.last_name}` : "Patient"; };
         const dName = (id: string) => { const d = doctors.find((x: any) => x.id === id); return d ? `Dr. ${d.first_name} ${d.last_name}` : "Médecin"; };
-        const recent = [...appointments].sort((p1, p2) => ts(p2.scheduled_at) - ts(p1.scheduled_at)).slice(0, 5);
+
+        type FeedItem = { key: string; at: string; kind: "rdv" | "facture"; title: string; sub: string; amount: number | null; status: string };
+        const feedItems: FeedItem[] = [
+          ...appointments.map((a2): FeedItem => ({
+            key: `a-${a2.id}`, at: a2.scheduled_at, kind: "rdv",
+            title: pName(a2.patient_id), sub: dName(a2.doctor_id), amount: null, status: a2.status,
+          })),
+          ...invoices.map((i): FeedItem => ({
+            key: `i-${i.id}`, at: i.issued_at, kind: "facture",
+            title: pName(i.patient_id), sub: i.description || "Facture", amount: Number(i.amount_due ?? 0), status: i.status,
+          })),
+        ].sort((x, y) => ts(y.at) - ts(x.at)).slice(0, 18);
+
+        const todayStr = now.toDateString();
+        const yesterdayStr = new Date(now.getTime() - 86400000).toDateString();
+        const feedGroupsMap = new Map<string, FeedItem[]>();
+        feedItems.forEach((it) => {
+          const dk = pLocal(it.at).toDateString();
+          const label = dk === todayStr ? "Aujourd'hui" : dk === yesterdayStr ? "Hier" : pLocal(it.at).toLocaleDateString("fr-FR", { weekday: "long", day: "numeric", month: "long" });
+          if (!feedGroupsMap.has(label)) feedGroupsMap.set(label, []);
+          feedGroupsMap.get(label)!.push(it);
+        });
+        const feedGroups = Array.from(feedGroupsMap.entries());
 
         return (
           <div className="pd dd">
             <div className="dd-hello-row">
               <div>
                 <h1 className="pd-name pd-hello">Tableau de bord</h1>
-                <p className="pd-sub" style={{ fontSize: 14 }}>Vue d&apos;ensemble de votre plateforme MedLink{clinic?.name ? `, ${clinic.name}` : ""}.</p>
+                <p className="pd-sub" style={{ fontSize: 14 }}>
+                  {patients.length} patient{patients.length > 1 ? "s" : ""} · {activeDoctors} médecin{activeDoctors > 1 ? "s" : ""} actif{activeDoctors > 1 ? "s" : ""} · Vue d&apos;ensemble de votre plateforme MedLink{clinic?.name ? `, ${clinic.name}` : ""}.
+                </p>
               </div>
               <span className="ad-period"><CalendarDays size={15} /> {now.toLocaleDateString("fr-FR", { month: "long", year: "numeric" })}</span>
             </div>
 
-            <div className="dd-stats" style={{ marginBottom: 18 }}>
-              <div className="dd-stat"><span className="dd-stat-ic blue"><Users size={20} /></span><span className="dd-stat-body"><span className="dd-stat-k">Total patients</span><b>{patients.length}</b><em>{seenMonth} vu{seenMonth > 1 ? "s" : ""} ce mois</em></span></div>
-              <div className="dd-stat"><span className="dd-stat-ic green"><Stethoscope size={20} /></span><span className="dd-stat-body"><span className="dd-stat-k">Médecins</span><b>{doctors.length}</b><em>{activeDoctors} actif{activeDoctors > 1 ? "s" : ""}</em></span></div>
-              <div className="dd-stat"><span className="dd-stat-ic violet"><CalendarDays size={20} /></span><span className="dd-stat-body"><span className="dd-stat-k">Rendez-vous aujourd&apos;hui</span><b>{todayAppts.length}</b><em>{weekAppts.length} cette semaine</em></span></div>
-              <div className="dd-stat"><span className="dd-stat-ic orange"><Receipt size={20} /></span><span className="dd-stat-body"><span className="dd-stat-k">Factures du mois</span><b>{mad(sumMonth)}</b><em className={invTrend !== null && invTrend < 0 ? "dd-warn" : ""}>{invTrend === null ? `${invMonth.length} facture(s)` : `${invTrend >= 0 ? "+" : ""}${invTrend} % vs mois dernier`}</em></span></div>
+            <div className="hero-grid">
+              <div className="hero-col">
+                <section className="hero-card">
+                  <div className="hero-card-top">
+                    <span className="hero-k">Recettes du mois</span>
+                    <span className={`hero-trend${invTrend !== null && invTrend < 0 ? " down" : ""}`}>
+                      {invTrend === null ? `${invMonth.length} facture(s)` : `${invTrend >= 0 ? "+" : ""}${invTrend}% vs mois dernier`}
+                    </span>
+                  </div>
+                  <div className="hero-v">{mad(sumMonth)}</div>
+                  <div className="hero-sub">
+                    <div className="hero-sub-item">
+                      <span className="hero-sub-ic green"><Receipt size={16} /></span>
+                      <span><b>{mad(collectedMonth)}</b><em>Encaissé ce mois</em></span>
+                    </div>
+                    <div className="hero-sub-item">
+                      <span className="hero-sub-ic violet"><CalendarDays size={16} /></span>
+                      <span><b>{monthApptsCount}</b><em>Rendez-vous ce mois</em></span>
+                    </div>
+                  </div>
+                </section>
+
+                <section className="pd-card pd-sec quick-card">
+                  <div className="pd-sec-head"><h2><ArrowRight size={20} /> Actions rapides</h2></div>
+                  <div className="pd-quick">
+                    <button onClick={() => { setOpen("doctor"); setFormError(""); }}><span className="pd-ic blue"><UserPlus size={20} /></span>Ajouter un médecin</button>
+                    <button onClick={() => { setOpen("secretary"); setFormError(""); }}><span className="pd-ic violet"><UserPlus size={20} /></span>Ajouter une secrétaire</button>
+                    <Link href="/admin#utilisateurs"><span className="pd-ic green"><UserCog size={20} /></span>Gérer les utilisateurs</Link>
+                    <Link href="/secretariat"><span className="pd-ic orange"><FileText size={20} /></span>Patients, rendez-vous et factures</Link>
+                  </div>
+                </section>
+              </div>
+
+              <section className="pd-card pd-sec activity-feed">
+                <div className="pd-sec-head">
+                  <h2><Activity size={20} /> Activité récente</h2>
+                  <Link className="pd-link" href="/secretariat">Voir tout <ArrowRight size={14} /></Link>
+                </div>
+                {feedGroups.length === 0 ? <div className="pd-empty">Aucune activité pour le moment.</div> : (
+                  <div className="feed-scroll">
+                    {feedGroups.map(([label, items]) => (
+                      <div className="feed-group" key={label}>
+                        <div className="feed-group-label">{label}</div>
+                        {items.map((it) => (
+                          <div className="feed-row" key={it.key}>
+                            <span className={`feed-ic ${it.kind === "facture" ? (it.status === "paid" ? "green" : "amber") : "blue"}`}>
+                              {it.kind === "facture" ? <Receipt size={16} /> : <CalendarDays size={16} />}
+                            </span>
+                            <span className="feed-body">
+                              <span className="feed-title">{it.kind === "facture" ? `Facture · ${it.title}` : it.title}</span>
+                              <span className="feed-sub">{it.sub} · {pLocal(it.at).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}</span>
+                            </span>
+                            {it.amount !== null && <span className={`feed-amount ${it.status === "paid" ? "pos" : "neutral"}`}>{mad(it.amount)}</span>}
+                          </div>
+                        ))}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </section>
             </div>
 
-            <div className="dd-grid">
+            <div className="analytics-grid">
               <section className="pd-card pd-sec">
                 <div className="pd-sec-head">
                   <h2><Activity size={20} /> Activité de la plateforme</h2>
@@ -431,40 +557,6 @@ export default function AdminPage() {
                       <li key={r.label}><i style={{ background: r.color }} /><span style={{ flexGrow: 1 }}>{r.label}</span><b>{Math.round((r.n / totalUsers) * 100)}%</b></li>
                     ))}
                   </ul>
-                </div>
-              </section>
-
-              <section className="pd-card pd-sec">
-                <div className="pd-sec-head">
-                  <h2><CalendarDays size={20} /> Rendez-vous récents</h2>
-                  <Link className="pd-link" href="/secretariat">Voir tous <ArrowRight size={14} /></Link>
-                </div>
-                {recent.length === 0 ? <div className="pd-empty">Aucun rendez-vous pour le moment.</div> : (
-                  <div className="pd-scroll">
-                    <table className="pd-table">
-                      <thead><tr><th>Date &amp; Heure</th><th>Patient</th><th>Médecin</th><th>Statut</th></tr></thead>
-                      <tbody>
-                        {recent.map((r) => { const s2 = STATUS[r.status] ?? { label: r.status, tone: "grey" }; return (
-                          <tr key={r.id}>
-                            <td className="pd-nowrap">{pLocal(r.scheduled_at).toLocaleDateString("fr-FR", { day: "numeric", month: "short" })} {pLocal(r.scheduled_at).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}</td>
-                            <td className="pd-strong">{pName(r.patient_id)}</td>
-                            <td>{dName(r.doctor_id)}</td>
-                            <td><span className={`pd-pill ${s2.tone}`}>{s2.label}</span></td>
-                          </tr>
-                        ); })}
-                      </tbody>
-                    </table>
-                  </div>
-                )}
-              </section>
-
-              <section className="pd-card pd-sec">
-                <div className="pd-sec-head"><h2><ArrowRight size={20} /> Actions rapides</h2></div>
-                <div className="pd-quick">
-                  <button onClick={() => { setOpen("doctor"); setFormError(""); }}><span className="pd-ic blue"><UserPlus size={20} /></span>Ajouter un médecin</button>
-                  <button onClick={() => { setOpen("secretary"); setFormError(""); }}><span className="pd-ic violet"><UserPlus size={20} /></span>Ajouter une secrétaire</button>
-                  <Link href="/admin#utilisateurs"><span className="pd-ic green"><UserCog size={20} /></span>Gérer les utilisateurs</Link>
-                  <Link href="/secretariat"><span className="pd-ic orange"><FileText size={20} /></span>Patients, rendez-vous et factures</Link>
                 </div>
               </section>
             </div>

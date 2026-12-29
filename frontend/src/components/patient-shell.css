@@ -816,17 +816,27 @@ select.ml-field {
    Ces règles remplacent les anciennes pour la structure.
    ========================================================== */
 .ml-root { --ml-paper: #f4f8fc; background: var(--ml-paper); }
-.ml-shell { display: grid; grid-template-columns: 248px minmax(0, 1fr); min-height: 100vh; }
+.ml-shell { display: grid; grid-template-columns: auto minmax(0, 1fr); min-height: 100vh; }
 
 .ml-rail {
-  position: sticky; top: 0; height: 100vh; box-sizing: border-box; width: auto;
+  position: sticky; top: 0; height: 100vh; box-sizing: border-box; width: 248px;
   display: flex; flex-direction: column; padding: 24px 16px;
   background:
     radial-gradient(120% 60% at 0% 78%, rgba(90, 166, 245, 0.18) 0%, rgba(90, 166, 245, 0) 60%),
     linear-gradient(180deg, #0d3a6e 0%, #0a2540 100%);
   color: #fff;
+  transition: width 0.25s cubic-bezier(0.4, 0, 0.2, 1), padding 0.25s cubic-bezier(0.4, 0, 0.2, 1);
 }
-.ml-brand { display: flex; align-items: center; gap: 12px; padding: 0 8px 28px; text-decoration: none; color: #fff; }
+.ml-rail.collapsed { width: 72px; padding-left: 10px; padding-right: 10px; }
+.ml-rail-toggle {
+  position: absolute; top: 26px; right: -13px; width: 26px; height: 26px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+  background: #1877e0; border: 3px solid #0a2540; color: #fff; cursor: pointer; z-index: 70; padding: 0;
+  transition: background-color 0.18s ease, transform 0.18s ease;
+}
+.ml-rail-toggle:hover { background: #0f5cbf; transform: scale(1.08); }
+.ml-brand { display: flex; align-items: center; gap: 12px; padding: 0 8px 28px; text-decoration: none; color: #fff; transition: padding 0.25s ease, justify-content 0.25s ease; }
+.ml-rail.collapsed .ml-brand { justify-content: center; padding: 0 0 26px; }
 .ml-logo {
   width: 40px; height: 40px; border-radius: 11px; flex-shrink: 0;
   display: flex; align-items: center; justify-content: center;
@@ -846,6 +856,23 @@ select.ml-field {
 .ml-menu a.ml-on { background: #1877e0; color: #fff; font-weight: 600; box-shadow: 0 6px 16px rgba(24, 119, 224, 0.35); }
 .ml-menu-logout { display: none; }
 
+.ml-tip { display: none; }
+.ml-rail.collapsed .ml-menu a { justify-content: center; padding: 12px 0; position: relative; gap: 0; }
+.ml-rail.collapsed .ml-menu a .ml-tip {
+  display: block;
+  position: absolute; left: calc(100% + 14px); top: 50%; transform: translateY(-50%) translateX(-6px);
+  background: #0a2540; color: #fff; padding: 7px 13px; border-radius: 8px; font-size: 13px; font-weight: 600;
+  white-space: nowrap; opacity: 0; pointer-events: none; box-shadow: 0 10px 24px rgba(10, 37, 64, 0.3);
+  transition: opacity 0.16s ease, transform 0.16s ease; z-index: 90;
+}
+.ml-rail.collapsed .ml-menu a:hover .ml-tip,
+.ml-rail.collapsed .ml-menu a:focus-visible .ml-tip { opacity: 1; transform: translateY(-50%) translateX(0); }
+
+.ml-label-col { display: block; }
+.ml-rail.collapsed .ml-label,
+.ml-rail.collapsed .ml-label-col,
+.ml-rail.collapsed .ml-label-block { display: none; }
+
 .ml-promo { margin: 16px 0; padding: 16px; border-radius: 14px; background: rgba(24, 119, 224, 0.22); border: 1px solid rgba(255, 255, 255, 0.1); }
 .ml-promo-head { display: flex; align-items: center; gap: 10px; font-size: 18px; font-weight: 800; }
 .ml-promo-logo { width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; background: #1877e0; font-size: 18px; }
@@ -861,6 +888,8 @@ select.ml-field {
   font: inherit; font-size: 14px; color: #dce8f5; background: none; border: none; cursor: pointer;
 }
 .ml-logout:hover { color: #ff9b9b; background: rgba(255, 100, 100, 0.1); }
+.ml-rail.collapsed .ml-me { justify-content: center; padding: 6px 0; }
+.ml-rail.collapsed .ml-logout { justify-content: center; padding: 11px 0; }
 
 .ml-main { min-width: 0; }
 .ml-top {
@@ -908,8 +937,13 @@ select.ml-field {
 
 @media (max-width: 900px) {
   .ml-shell { grid-template-columns: 1fr; }
-  .ml-rail { position: static; height: auto; }
-  .ml-promo, .ml-top-date, .ml-top-sep { display: none; }
+  .ml-rail, .ml-rail.collapsed { position: static; height: auto; width: 100%; padding: 18px 16px; }
+  .ml-rail-toggle { display: none; }
+  .ml-rail.collapsed .ml-brand { justify-content: flex-start; padding: 0 8px 28px; }
+  .ml-rail.collapsed .ml-label { display: inline; }
+  .ml-rail.collapsed .ml-label-col { display: block; }
+  .ml-rail.collapsed .ml-menu a .ml-tip { display: none; }
+  .ml-promo, .ml-label-block, .ml-top-date, .ml-top-sep { display: none; }
 }
 
 .ml-promo-shield { color: #7fb6f0; flex-shrink: 0; }
