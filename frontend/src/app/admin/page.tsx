@@ -12,14 +12,15 @@ const ADMIN_NAV = [
   { href: "/admin#utilisateurs", label: "Utilisateurs" },
   { href: "/admin#medecins", label: "Médecins" },
   { href: "/admin#secretaires", label: "Secrétaires" },
+  { href: "/admin#parametres", label: "Paramètres" },
   { href: "/secretariat", label: "Patients et rendez-vous" },
 ];
 
-type View = "overview" | "utilisateurs" | "medecins" | "secretaires";
+type View = "overview" | "utilisateurs" | "medecins" | "secretaires" | "parametres";
 const viewFromHash = (): View => {
   if (typeof window === "undefined") return "overview";
   const h = window.location.hash.replace("#", "");
-  return (["utilisateurs", "medecins", "secretaires"].includes(h) ? h : "overview") as View;
+  return (["utilisateurs", "medecins", "secretaires", "parametres"].includes(h) ? h : "overview") as View;
 };
 const STATUS: Record<string, { label: string; tone: string }> = {
   scheduled: { label: "Programmé", tone: "blue" },
@@ -65,6 +66,11 @@ export default function AdminPage() {
   const [staffQuery, setStaffQuery] = useState("");
   const [patients, setPatients] = useState<any[]>([]);
   const [appointments, setAppointments] = useState<any[]>([]);
+  const [emailSettings, setEmailSettings] = useState<{ email: string | null; is_configured: boolean } | null>(null);
+  const [emailForm, setEmailForm] = useState({ email: "", app_password: "" });
+  const [emailSaving, setEmailSaving] = useState(false);
+  const [emailError, setEmailError] = useState("");
+  const [emailMsg, setEmailMsg] = useState("");
   const [invoices, setInvoices] = useState<any[]>([]);
 
   useEffect(() => {
@@ -75,19 +81,22 @@ export default function AdminPage() {
   }, []);
 
   const load = useCallback(async () => {
-    const [c, d, s, p, ap, inv] = await Promise.all([
+    const [c, d, s, p, ap, inv, es] = await Promise.all([
       api<any>("/clinics/me").catch(() => null),
       api<Staff[]>("/staff/doctors").catch(() => []),
       api<Staff[]>("/secretaries").catch(() => []),
       api<any[]>("/patients/?status=all").catch(() => []),
       api<any[]>("/appointments/").catch(() => []),
       api<any[]>("/billing/invoices").catch(() => []),
+      api<{ email: string | null; is_configured: boolean }>("/clinics/me/email-settings").catch(() => null),
     ]);
     setClinic(c);
     setDoctors(d ?? []);
     setSecretaries(s ?? []);
     setPatients(p ?? []);
     setAppointments(ap ?? []);
+    setEmailSettings(es);
+    if (es?.email) setEmailForm((f) => ({ ...f, email: es.email ?? "" }));
     setInvoices(inv ?? []);
   }, []);
 
@@ -181,6 +190,24 @@ export default function AdminPage() {
       await load();
     } catch (err) {
       setManageError(err instanceof Error ? err.message : "Modification impossible.");
+    }
+  }
+
+  async function saveEmailSettings() {
+    if (!emailForm.email.trim() || !emailForm.app_password.trim()) return;
+    setEmailSaving(true); setEmailError(""); setEmailMsg("");
+    try {
+      const res = await api<{ email: string | null; is_configured: boolean }>("/clinics/me/email-settings", {
+        method: "PUT",
+        body: JSON.stringify({ email: emailForm.email.trim(), app_password: emailForm.app_password.trim() }),
+      });
+      setEmailSettings(res);
+      setEmailForm((f) => ({ ...f, app_password: "" }));
+      setEmailMsg("Paramètres email enregistrés.");
+    } catch (err) {
+      setEmailError(err instanceof Error ? err.message : "Enregistrement impossible.");
+    } finally {
+      setEmailSaving(false);
     }
   }
 
@@ -445,7 +472,7 @@ export default function AdminPage() {
         );
       })()}
 
-      {view !== "overview" && (<>
+      {view !== "overview" && view !== "parametres" && (<>
       <div className="kpis">
         <div className="kpi">
           <span className="kpi-ic blue"><Stethoscope size={22} /></span>
@@ -481,6 +508,41 @@ export default function AdminPage() {
         {staffTable(secretaries, "secretary")}
       </div>)}
       </>)}
+
+      {view === "parametres" && (
+        <div className="card">
+          <div className="head">
+            <h2><ShieldCheck size={20} color="#1877e0" /> Email des rappels de rendez-vous</h2>
+          </div>
+          <div style={{ padding: 22 }}>
+            <p className="meta" style={{ marginBottom: 18 }}>
+              {emailSettings?.is_configured
+                ? `Configuré avec l'adresse ${emailSettings.email}. Les patients reçoivent un rappel 24h et 1h avant leur rendez-vous depuis cette adresse.`
+                : "Aucune adresse configurée pour le moment. Sans ça, les patients ne reçoivent pas de rappel automatique."}
+            </p>
+
+            <div style={{ marginBottom: 14, maxWidth: 420 }}>
+              <label className="lab">Adresse Gmail du cabinet</label>
+              <input className="field" type="email" placeholder="cabinet@gmail.com" value={emailForm.email} onChange={(e) => setEmailForm((f) => ({ ...f, email: e.target.value }))} />
+            </div>
+
+            <div style={{ marginBottom: 14, maxWidth: 420 }}>
+              <label className="lab">Mot de passe d&apos;application Gmail</label>
+              <input className="field" type="text" placeholder="xxxx xxxx xxxx xxxx" value={emailForm.app_password} onChange={(e) => setEmailForm((f) => ({ ...f, app_password: e.target.value }))} />
+              <p className="meta" style={{ marginTop: 8 }}>
+                Pas le mot de passe Gmail normal : un mot de passe d&apos;application à créer sur myaccount.google.com/apppasswords.
+              </p>
+            </div>
+
+            {emailError && <p className="err">{emailError}</p>}
+            {emailMsg && <p className="ok">{emailMsg}</p>}
+
+            <button className="btn primary" onClick={saveEmailSettings} disabled={emailSaving} style={{ marginTop: 8 }}>
+              {emailSaving ? "Enregistrement…" : "Enregistrer"}
+            </button>
+          </div>
+        </div>
+      )}
 
       {open && (
         <div className="overlay" onClick={() => setOpen(null)}>
