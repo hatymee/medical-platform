@@ -138,7 +138,7 @@ export default function PatientShell({
   const [notifs, setNotifs] = useState<AppNotification[] | null>(null);
   const [notifOpen, setNotifOpen] = useState(false);
   const bellRef = useRef<HTMLDivElement>(null);
-  const [collapsed, setCollapsed] = useState(false);
+  const [collapsed, setCollapsed] = useState(true);
 
   useEffect(() => {
     try {

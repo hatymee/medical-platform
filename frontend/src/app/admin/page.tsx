@@ -1,11 +1,44 @@
 "use client";
 
-import { useEffect, useState, useCallback } from "react";
+import { useEffect, useState, useCallback, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { api } from "@/lib/api";
 import PatientShell from "@/components/PatientShell";
 import Link from "next/link";
+import { motion, useReducedMotion, useMotionValue, animate, type Variants } from "framer-motion";
 import { Plus, Stethoscope, UserRound, ShieldCheck, Users, CalendarDays, Receipt, Activity, UserPlus, CalendarPlus, UserCog, FileText, ArrowRight } from "lucide-react";
+
+/** Animates a number counting up from its previous value whenever `value` changes. `format` renders the live number. */
+function AnimatedNumber({ value, format }: { value: number; format: (n: number) => string }) {
+  const reduce = useReducedMotion();
+  const mv = useMotionValue(0);
+  const [display, setDisplay] = useState(0);
+  const started = useRef(false);
+
+  useEffect(() => {
+    if (reduce) { setDisplay(value); return; }
+    const from = started.current ? mv.get() : 0;
+    started.current = true;
+    const controls = animate(from, value, {
+      duration: 0.9,
+      ease: [0.22, 1, 0.36, 1] as const,
+      onUpdate: (v) => { mv.set(v); setDisplay(v); },
+    });
+    return () => controls.stop();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [value, reduce]);
+
+  return <>{format(display)}</>;
+}
+
+const fadeUp: Variants = {
+  hidden: { opacity: 0, y: 14 },
+  show: { opacity: 1, y: 0, transition: { duration: 0.45, ease: [0.22, 1, 0.36, 1] as const } },
+};
+const staggerParent: Variants = {
+  hidden: {},
+  show: { transition: { staggerChildren: 0.07, delayChildren: 0.02 } },
+};
 
 const ADMIN_NAV = [
   { href: "/admin", label: "Accueil" },
@@ -329,7 +362,6 @@ export default function AdminPage() {
         .hero-card {
           position: relative; overflow: hidden; padding: 26px 28px; border-radius: 14px; color: #fff;
           background: linear-gradient(135deg, #0d3a6e 0%, #0a2540 100%);
-          animation: ml-rise 0.5s cubic-bezier(0.22, 1, 0.36, 1) backwards;
         }
         .hero-card::after {
           content: ""; position: absolute; inset: 0; pointer-events: none;
@@ -348,9 +380,7 @@ export default function AdminPage() {
         .hero-sub-ic.violet { background: rgba(139,108,240,0.22); color: #c3b2ff; }
         .hero-sub-item b { display: block; font-size: 16px; font-weight: 800; line-height: 1.3; }
         .hero-sub-item em { font-style: normal; font-size: 11.5px; color: #bcd6f5; }
-        .quick-card { animation: ml-rise 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.06s backwards; }
-
-        .activity-feed { display: flex; flex-direction: column; min-width: 0; animation: ml-rise 0.5s cubic-bezier(0.22, 1, 0.36, 1) 0.1s backwards; }
+        .activity-feed { display: flex; flex-direction: column; min-width: 0; }
         .feed-scroll { max-height: 538px; overflow-y: auto; padding-right: 2px; }
         .feed-group-label { font-size: 12px; font-weight: 700; letter-spacing: 0.03em; color: #8aa0b8; text-transform: capitalize; padding: 14px 0 6px; }
         .feed-group:first-child .feed-group-label { padding-top: 0; }
@@ -465,51 +495,51 @@ export default function AdminPage() {
               <span className="ad-period"><CalendarDays size={15} /> {now.toLocaleDateString("fr-FR", { month: "long", year: "numeric" })}</span>
             </div>
 
-            <div className="hero-grid">
+            <motion.div className="hero-grid" variants={staggerParent} initial="hidden" animate="show">
               <div className="hero-col">
-                <section className="hero-card">
+                <motion.section className="hero-card" variants={fadeUp}>
                   <div className="hero-card-top">
                     <span className="hero-k">Recettes du mois</span>
                     <span className={`hero-trend${invTrend !== null && invTrend < 0 ? " down" : ""}`}>
                       {invTrend === null ? `${invMonth.length} facture(s)` : `${invTrend >= 0 ? "+" : ""}${invTrend}% vs mois dernier`}
                     </span>
                   </div>
-                  <div className="hero-v">{mad(sumMonth)}</div>
+                  <div className="hero-v"><AnimatedNumber value={sumMonth} format={mad} /></div>
                   <div className="hero-sub">
                     <div className="hero-sub-item">
                       <span className="hero-sub-ic green"><Receipt size={16} /></span>
-                      <span><b>{mad(collectedMonth)}</b><em>Encaissé ce mois</em></span>
+                      <span><b><AnimatedNumber value={collectedMonth} format={mad} /></b><em>Encaissé ce mois</em></span>
                     </div>
                     <div className="hero-sub-item">
                       <span className="hero-sub-ic violet"><CalendarDays size={16} /></span>
-                      <span><b>{monthApptsCount}</b><em>Rendez-vous ce mois</em></span>
+                      <span><b><AnimatedNumber value={monthApptsCount} format={(n) => String(Math.round(n))} /></b><em>Rendez-vous ce mois</em></span>
                     </div>
                   </div>
-                </section>
+                </motion.section>
 
-                <section className="pd-card pd-sec quick-card">
+                <motion.section className="pd-card pd-sec quick-card" variants={fadeUp}>
                   <div className="pd-sec-head"><h2><ArrowRight size={20} /> Actions rapides</h2></div>
                   <div className="pd-quick">
-                    <button onClick={() => { setOpen("doctor"); setFormError(""); }}><span className="pd-ic blue"><UserPlus size={20} /></span>Ajouter un médecin</button>
-                    <button onClick={() => { setOpen("secretary"); setFormError(""); }}><span className="pd-ic violet"><UserPlus size={20} /></span>Ajouter une secrétaire</button>
-                    <Link href="/admin#utilisateurs"><span className="pd-ic green"><UserCog size={20} /></span>Gérer les utilisateurs</Link>
-                    <Link href="/secretariat"><span className="pd-ic orange"><FileText size={20} /></span>Patients, rendez-vous et factures</Link>
+                    <motion.button whileHover={{ y: -2 }} whileTap={{ scale: 0.97 }} onClick={() => { setOpen("doctor"); setFormError(""); }}><span className="pd-ic blue"><UserPlus size={20} /></span>Ajouter un médecin</motion.button>
+                    <motion.button whileHover={{ y: -2 }} whileTap={{ scale: 0.97 }} onClick={() => { setOpen("secretary"); setFormError(""); }}><span className="pd-ic violet"><UserPlus size={20} /></span>Ajouter une secrétaire</motion.button>
+                    <motion.div whileHover={{ y: -2 }} whileTap={{ scale: 0.97 }}><Link href="/admin#utilisateurs"><span className="pd-ic green"><UserCog size={20} /></span>Gérer les utilisateurs</Link></motion.div>
+                    <motion.div whileHover={{ y: -2 }} whileTap={{ scale: 0.97 }}><Link href="/secretariat"><span className="pd-ic orange"><FileText size={20} /></span>Patients, rendez-vous et factures</Link></motion.div>
                   </div>
-                </section>
+                </motion.section>
               </div>
 
-              <section className="pd-card pd-sec activity-feed">
+              <motion.section className="pd-card pd-sec activity-feed" variants={fadeUp}>
                 <div className="pd-sec-head">
                   <h2><Activity size={20} /> Activité récente</h2>
                   <Link className="pd-link" href="/secretariat">Voir tout <ArrowRight size={14} /></Link>
                 </div>
                 {feedGroups.length === 0 ? <div className="pd-empty">Aucune activité pour le moment.</div> : (
-                  <div className="feed-scroll">
+                  <motion.div className="feed-scroll" variants={staggerParent} initial="hidden" animate="show">
                     {feedGroups.map(([label, items]) => (
                       <div className="feed-group" key={label}>
                         <div className="feed-group-label">{label}</div>
                         {items.map((it) => (
-                          <div className="feed-row" key={it.key}>
+                          <motion.div className="feed-row" key={it.key} variants={fadeUp} whileHover={{ x: 2 }}>
                             <span className={`feed-ic ${it.kind === "facture" ? (it.status === "paid" ? "green" : "amber") : "blue"}`}>
                               {it.kind === "facture" ? <Receipt size={16} /> : <CalendarDays size={16} />}
                             </span>
@@ -518,17 +548,17 @@ export default function AdminPage() {
                               <span className="feed-sub">{it.sub} · {pLocal(it.at).toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" })}</span>
                             </span>
                             {it.amount !== null && <span className={`feed-amount ${it.status === "paid" ? "pos" : "neutral"}`}>{mad(it.amount)}</span>}
-                          </div>
+                          </motion.div>
                         ))}
                       </div>
                     ))}
-                  </div>
+                  </motion.div>
                 )}
-              </section>
-            </div>
+              </motion.section>
+            </motion.div>
 
-            <div className="analytics-grid">
-              <section className="pd-card pd-sec">
+            <motion.div className="analytics-grid" variants={staggerParent} initial="hidden" animate="show">
+              <motion.section className="pd-card pd-sec" variants={fadeUp}>
                 <div className="pd-sec-head">
                   <h2><Activity size={20} /> Activité de la plateforme</h2>
                   <div className="fx-legend">
@@ -540,26 +570,32 @@ export default function AdminPage() {
                 <svg viewBox={`0 0 ${W} ${H}`} className="ad-chart" role="img" aria-label="Activité quotidienne du mois">
                   {ticks.map((v) => { const yy = H - P - (v / maxV) * (H - 2 * P); return (<g key={v}><line x1={P} x2={W - P} y1={yy} y2={yy} stroke="#e1eaf3" /><text x={4} y={yy + 4} fontSize="10" fill="#8aa0b8">{v}</text></g>); })}
                   {[1, 5, 10, 15, 20, 25, daysInMonth].map((d) => (<text key={d} x={P + ((d - 1) * (W - 2 * P)) / Math.max(1, daysInMonth - 1)} y={H - 8} fontSize="10" fill="#8aa0b8" textAnchor="middle">{d}</text>))}
-                  <path d={smooth(sInv)} fill="none" stroke="#f59e3d" strokeWidth="2" strokeLinecap="round" />
-                  <path d={smooth(sRdv)} fill="none" stroke="#34c38f" strokeWidth="2" strokeLinecap="round" />
-                  <path d={smooth(sPat)} fill="none" stroke="#1877e0" strokeWidth="2.5" strokeLinecap="round" />
+                  <motion.path d={smooth(sInv)} fill="none" stroke="#f59e3d" strokeWidth="2" strokeLinecap="round" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 1.1, ease: "easeInOut" }} />
+                  <motion.path d={smooth(sRdv)} fill="none" stroke="#34c38f" strokeWidth="2" strokeLinecap="round" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 1.1, ease: "easeInOut", delay: 0.1 }} />
+                  <motion.path d={smooth(sPat)} fill="none" stroke="#1877e0" strokeWidth="2.5" strokeLinecap="round" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 1.1, ease: "easeInOut", delay: 0.2 }} />
                 </svg>
-              </section>
+              </motion.section>
 
-              <section className="pd-card pd-sec">
+              <motion.section className="pd-card pd-sec" variants={fadeUp}>
                 <div className="pd-sec-head"><h2><Users size={20} /> Répartition des utilisateurs</h2></div>
                 <div className="pd-donut-wrap">
-                  <div className="pd-donut dd-donut" style={{ background: `conic-gradient(${donut})` }}>
-                    <div className="pd-donut-hole dd-donut-hole"><b>{totalUsers}</b><span>Total</span></div>
-                  </div>
-                  <ul className="pd-legend">
+                  <motion.div
+                    className="pd-donut dd-donut"
+                    style={{ background: `conic-gradient(${donut})` }}
+                    initial={{ scale: 0.6, opacity: 0, rotate: -90 }}
+                    animate={{ scale: 1, opacity: 1, rotate: 0 }}
+                    transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] as const }}
+                  >
+                    <div className="pd-donut-hole dd-donut-hole"><b><AnimatedNumber value={totalUsers} format={(n) => String(Math.round(n))} /></b><span>Total</span></div>
+                  </motion.div>
+                  <motion.ul className="pd-legend" variants={staggerParent} initial="hidden" animate="show">
                     {roles.map((r) => (
-                      <li key={r.label}><i style={{ background: r.color }} /><span style={{ flexGrow: 1 }}>{r.label}</span><b>{Math.round((r.n / totalUsers) * 100)}%</b></li>
+                      <motion.li key={r.label} variants={fadeUp}><i style={{ background: r.color }} /><span style={{ flexGrow: 1 }}>{r.label}</span><b>{Math.round((r.n / totalUsers) * 100)}%</b></motion.li>
                     ))}
-                  </ul>
+                  </motion.ul>
                 </div>
-              </section>
-            </div>
+              </motion.section>
+            </motion.div>
           </div>
         );
       })()}
