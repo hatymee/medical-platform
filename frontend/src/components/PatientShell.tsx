@@ -138,22 +138,7 @@ export default function PatientShell({
   const [notifs, setNotifs] = useState<AppNotification[] | null>(null);
   const [notifOpen, setNotifOpen] = useState(false);
   const bellRef = useRef<HTMLDivElement>(null);
-  const [collapsed, setCollapsed] = useState(true);
-
-  useEffect(() => {
-    try {
-      const saved = localStorage.getItem("ml_nav_collapsed");
-      if (saved !== null) setCollapsed(saved === "1");
-    } catch {}
-  }, []);
-
-  function toggleCollapsed() {
-    setCollapsed((c) => {
-      const next = !c;
-      try { localStorage.setItem("ml_nav_collapsed", next ? "1" : "0"); } catch {}
-      return next;
-    });
-  }
+  const collapsed = true;
 
   useEffect(() => {
     // Chaque espace n'accepte que son rôle : un autre compte connecté dans ce
@@ -269,16 +254,6 @@ export default function PatientShell({
     <div className="ml-root">
       <div className="ml-shell">
         <aside className={`ml-rail${collapsed ? " collapsed" : ""}`}>
-          <button
-            type="button"
-            className="ml-rail-toggle"
-            onClick={toggleCollapsed}
-            aria-label={collapsed ? "Déplier le menu" : "Réduire le menu"}
-            title={collapsed ? "Déplier le menu" : "Réduire le menu"}
-          >
-            <ChevronRight size={14} style={{ transform: collapsed ? "none" : "rotate(180deg)", transition: "transform 0.25s ease" }} />
-          </button>
-
           <Link className="ml-brand" href={home}>
             <span className="ml-logo">+</span>
             <span className="ml-label">

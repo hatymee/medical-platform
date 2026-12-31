@@ -828,13 +828,6 @@ select.ml-field {
   transition: width 0.25s cubic-bezier(0.4, 0, 0.2, 1), padding 0.25s cubic-bezier(0.4, 0, 0.2, 1);
 }
 .ml-rail.collapsed { width: 72px; padding-left: 10px; padding-right: 10px; }
-.ml-rail-toggle {
-  position: absolute; top: 26px; right: -13px; width: 26px; height: 26px; border-radius: 50%;
-  display: flex; align-items: center; justify-content: center; flex-shrink: 0;
-  background: #1877e0; border: 3px solid #0a2540; color: #fff; cursor: pointer; z-index: 70; padding: 0;
-  transition: background-color 0.18s ease, transform 0.18s ease;
-}
-.ml-rail-toggle:hover { background: #0f5cbf; transform: scale(1.08); }
 .ml-brand { display: flex; align-items: center; gap: 12px; padding: 0 8px 28px; text-decoration: none; color: #fff; transition: padding 0.25s ease, justify-content 0.25s ease; }
 .ml-rail.collapsed .ml-brand { justify-content: center; padding: 0 0 26px; }
 .ml-logo {
@@ -938,7 +931,6 @@ select.ml-field {
 @media (max-width: 900px) {
   .ml-shell { grid-template-columns: 1fr; }
   .ml-rail, .ml-rail.collapsed { position: static; height: auto; width: 100%; padding: 18px 16px; }
-  .ml-rail-toggle { display: none; }
   .ml-rail.collapsed .ml-brand { justify-content: flex-start; padding: 0 8px 28px; }
   .ml-rail.collapsed .ml-label { display: inline; }
   .ml-rail.collapsed .ml-label-col { display: block; }
